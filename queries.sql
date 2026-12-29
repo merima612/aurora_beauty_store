@@ -61,3 +61,20 @@ JOIN Suppliers s ON p.supplierId = s.supplierId
 WHERE o.status = 'Completed'
 GROUP BY s.supplierId, s.company_name, p.category
 ORDER BY revenue_km DESC;
+
+-- QUERY 5 (G1 - Incoming delivery audit): Stock entries vs. recorded delivery items & stock value
+SELECT
+    se.entryId,
+    se.invoice_number,
+    se.entry_date,
+    s.company_name AS supplier_name,
+    e.full_name AS received_by,
+    se.total_amount AS invoice_total_km,
+    COALESCE(SUM(sei.quantity), 0) AS total_units_received,
+    COALESCE(ROUND(SUM(sei.quantity * sei.unit_cost), 2), 0.0) AS items_cost_km
+FROM Stock_Entries se
+JOIN Suppliers s ON se.supplierId = s.supplierId
+JOIN Employees e ON se.employeeId = e.employeeId
+LEFT JOIN Stock_Entry_Items sei ON se.entryId = sei.entryId
+GROUP BY se.entryId, se.invoice_number, se.entry_date, s.company_name, e.full_name, se.total_amount
+ORDER BY se.entry_date DESC, se.entryId DESC;

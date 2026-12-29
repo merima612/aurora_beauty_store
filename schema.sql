@@ -2,6 +2,7 @@ PRAGMA foreign_keys = ON;
 
 DROP TABLE IF EXISTS Order_Items;
 DROP TABLE IF EXISTS Orders;
+DROP TABLE IF EXISTS Stock_Entry_Items;
 DROP TABLE IF EXISTS Stock_Entries;
 DROP TABLE IF EXISTS Products;
 DROP TABLE IF EXISTS Employees;
@@ -44,6 +45,16 @@ CREATE TABLE Stock_Entries (
     employeeId INTEGER NOT NULL,
     FOREIGN KEY (supplierId) REFERENCES Suppliers(supplierId),
     FOREIGN KEY (employeeId) REFERENCES Employees(employeeId)
+);
+
+CREATE TABLE Stock_Entry_Items (
+    entryItemId INTEGER PRIMARY KEY AUTOINCREMENT,
+    entryId INTEGER NOT NULL,
+    productId INTEGER NOT NULL,
+    quantity INTEGER NOT NULL CHECK (quantity > 0),
+    unit_cost REAL NOT NULL CHECK (unit_cost >= 0),
+    FOREIGN KEY (entryId) REFERENCES Stock_Entries(entryId),
+    FOREIGN KEY (productId) REFERENCES Products(productId)
 );
 
 CREATE TABLE Orders (

@@ -4,7 +4,8 @@ from datetime import datetime, timedelta
 
 random.seed(42)
 
-conn = sqlite3.connect("aurora_beauty.sqlite")
+DB_PATH = "aurora_beauty_corrected.sqlite"
+conn = sqlite3.connect(DB_PATH)
 cur = conn.cursor()
 
 # Temporarily disable foreign keys while dropping/recreating tables, then re-enable before inserts
@@ -101,6 +102,33 @@ for i in range(1, 16):
            VALUES (?, ?, ?, ?, ?)""",
         (inv_num, entry_dt, total_inv, sup_id, emp_id),
     )
+
+# Apply Stock_Entry_Items migration & automatic stock update trigger AFTER initial product seed
+# (so baseline stock_quantity values stay intact; new inserts into Stock_Entry_Items auto-update stock)
+with open("stock_entry_items.sql", "r", encoding="utf-8") as f:
+    cur.executescript(f.read())
+conn.commit()
+
+# 4b. Optional historical Stock_Entry_Items seeding:
+# Prema napomeni u README-u, historijske stavke dostava još nisu unesene u bazi.
+# Kada budeš spremna da ih popuniš (i testiraš automatsko ažuriranje zaliha), otkomentariši
+# i prilagodi blok ispod (ili ih unesi kroz posebnu skriptu/migraciju).
+#
+# entry_rows = cur.execute("SELECT entryId, supplierId FROM Stock_Entries ORDER BY entryId").fetchall()
+# for entry_id, sup_id in entry_rows:
+#     sup_products = cur.execute(
+#         "SELECT productId, purchase_price FROM Products WHERE supplierId = ?",
+#         (sup_id,),
+#     ).fetchall()
+#     if not sup_products:
+#         sup_products = cur.execute("SELECT productId, purchase_price FROM Products LIMIT 2").fetchall()
+#     for prod_id, unit_cost in sup_products:
+#         qty = random.randint(5, 20)
+#         cur.execute(
+#             """INSERT INTO Stock_Entry_Items (entryId, productId, quantity, unit_cost)
+#                VALUES (?, ?, ?, ?)""",
+#             (entry_id, prod_id, qty, unit_cost),
+#         )
 
 # 5. Orders (210 rows across August, September, October, and November 2026 — over 3 full months)
 statuses_pool = (
@@ -213,4 +241,4 @@ cur.execute(
 
 conn.commit()
 conn.close()
-print("Done! Created aurora_beauty.sqlite with 10 employees, 210 orders, and 260 order items.")
+print(f"Done! Created {DB_PATH} with 7 entities, 10 employees, 210 orders, and 260 order items.")
